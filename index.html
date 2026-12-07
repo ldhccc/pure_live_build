@@ -32,8 +32,8 @@
     padding:16px 14px;margin-bottom:14px}
   .count-card{text-align:center}
   .count-label{color:var(--sub);font-size:14px}
-  .count{font-size:clamp(38px,11vw,56px);font-weight:800;letter-spacing:1px;
-    font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0}
+  .count{font-size:clamp(30px,8.5vw,44px);font-weight:800;letter-spacing:1px;
+    font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0;white-space:nowrap}
   .count.live{color:var(--red)}
   .count-sub{color:var(--sub);font-size:13px}
   .clock{color:var(--sub);font-size:13px;margin-top:6px;font-variant-numeric:tabular-nums}
@@ -209,9 +209,8 @@
     if(diff<300000) warmup();
     var t=Math.floor(diff/1000), days=Math.floor(t/86400);
     var h=Math.floor((t%86400)/3600), m=Math.floor((t%3600)/60), s=t%60;
-    var text=pad(h)+":"+pad(m)+":"+pad(s);
+    var text=pad(h)+":"+pad(m)+":"+pad(s)+"."+Math.floor((diff%1000)/100);
     if(days>0) text=days+" 天 "+text;
-    if(diff<60000) text=pad(m)+":"+pad(s)+"."+Math.floor((diff%1000)/100);
     countEl.textContent=text;
   }
 
