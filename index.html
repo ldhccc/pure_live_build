@@ -42,7 +42,8 @@
   .btn{display:flex;align-items:center;justify-content:center;width:100%;
     min-height:56px;border-radius:999px;border:0;background:var(--faint);
     color:var(--ink);font-size:16px;font-weight:700;text-decoration:none;
-    cursor:pointer;padding:12px 20px;text-align:center;margin-top:10px}
+    cursor:pointer;padding:12px 20px;text-align:center;margin-top:10px;
+    font-family:inherit}
   .btn:active{transform:scale(.98)}
   .btn-dark{background:var(--ink);color:#fff}
   .btn-go{background:var(--red);color:#fff;min-height:68px;font-size:20px;
@@ -142,11 +143,38 @@
   var statusEl=document.getElementById("status"), logEl=document.getElementById("log");
   var autoOn=false, autoFired=false, wakeLock=null, audioCtx=null, warmed=false;
 
+  // 时间校准：用本站服务器时间（GitHub Pages 的 Date 头）校准本机时钟。
+  // 只在偏差超过 1 秒时才采用；失败就用本机时间，不阻塞页面。
+  var timeOffset=0;
+  function now(){ return Date.now()+timeOffset; }
+  var bjFmt=null;
+  try{ bjFmt=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}); }catch(e){}
+  (function calibrate(){
+    try{
+      var t0=Date.now();
+      fetch(location.href,{method:"HEAD",cache:"no-store"}).then(function(r){
+        var ds=r.headers.get("Date");
+        if(!ds) return;
+        var server=new Date(ds).getTime();
+        if(isNaN(server)) return;
+        var rtt=Date.now()-t0;
+        var off=server-(t0+rtt/2);
+        if(Math.abs(off)>=1000){
+          timeOffset=off;
+          log("时间已校准：本机时钟偏差 "+Math.round(off/1000)+" 秒，已修正。");
+        }else{
+          log("时间已核对：本机时钟准确。");
+        }
+      }).catch(function(){});
+    }catch(e){}
+  })();
+
   function pad(n){return (n<10?"0":"")+n;}
   function pad3(n){return ("00"+n).slice(-3);}
   function nowStr(){
-    var d=new Date();
-    return pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())+"."+pad3(d.getMilliseconds());
+    var d=new Date(now());
+    var t=bjFmt? bjFmt.format(d) : pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+    return t+"."+pad3(d.getMilliseconds());
   }
   function log(msg){
     var line=nowStr()+"  "+msg;
@@ -167,7 +195,10 @@
   }
   function requestWake(){
     if(navigator.wakeLock && navigator.wakeLock.request){
-      navigator.wakeLock.request("screen").then(function(l){wakeLock=l;}).catch(function(){});
+      navigator.wakeLock.request("screen").then(function(l){
+        if(autoOn){ wakeLock=l; }
+        else{ l.release().catch(function(){}); }
+      }).catch(function(){});
     }
   }
   // 预热：提前和 Weverse 建连接，13:00 跳的时候不用现握手
@@ -192,10 +223,10 @@
   }
 
   function render(){
-    var now=Date.now();
-    var d=new Date(now);
-    clockEl.textContent="北京时间 "+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
-    var diff=SALE_AT-now;
+    var tnow=now();
+    var d=new Date(tnow);
+    clockEl.textContent="北京时间 "+(bjFmt? bjFmt.format(d) : pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()));
+    var diff=SALE_AT-tnow;
     if(diff<=0){
       labelEl.textContent="已经开售";
       countEl.textContent="开抢！";
@@ -214,9 +245,11 @@
   }
 
   function fireAuto(){
+    disarmAuto();
     log("到点了（13:00:00.000），正在打开结算页…");
     statusEl.className="status";
     statusEl.textContent="到点了，正在打开结算页…没打开就点红色大按钮。";
+    goBtn.classList.add("ready");
     beep();
     if(navigator.vibrate) navigator.vibrate([200,100,200]);
     jump(CHECKOUT,function(){
@@ -224,20 +257,33 @@
       statusEl.className="status bad";
       statusEl.textContent="自动跳没跳过去，马上点红色大按钮进结算！";
     });
+    // 看门狗：3 秒后页面还在（没跳走），说明自动跳被拦住了，提醒手动点
+    setTimeout(function(){
+      if(!document.hidden){
+        log("自动跳 3 秒后页面还在，提醒手动点红色大按钮。");
+        statusEl.className="status bad";
+        statusEl.textContent="自动跳没跳过去，马上点红色大按钮进结算！";
+        goBtn.classList.add("ready");
+      }
+    }, 3000);
   }
 
   // 精确调度：算到 13:00:00.000 的毫秒数，setTimeout 一次到位，再加 50ms 轮询兜底
   var armedTimer=null, armedPoll=null;
   function armAuto(){
     disarmAuto();
-    var delay=SALE_AT-Date.now();
+    var delay=SALE_AT-now();
     if(delay<=0){ if(!autoFired){ autoFired=true; fireAuto(); } return; }
     log("已校准：距离 13:00:00.000 还有 "+delay+" 毫秒，到点整秒触发。");
+    // setTimeout 单次最大约 24.8 天，超了会立即触发；分片等待，每 1 小时重新校准
+    var wait=Math.min(delay, 3600000);
     armedTimer=setTimeout(function(){
-      if(autoOn && !autoFired){ autoFired=true; fireAuto(); }
-    }, delay);
+      if(!autoOn || autoFired) return;
+      if(now() < SALE_AT){ armAuto(); return; }
+      autoFired=true; fireAuto();
+    }, wait);
     armedPoll=setInterval(function(){
-      if(autoOn && !autoFired && Date.now()>=SALE_AT){ autoFired=true; fireAuto(); }
+      if(autoOn && !autoFired && now()>=SALE_AT){ autoFired=true; fireAuto(); }
     }, 50);
   }
   function disarmAuto(){
@@ -290,7 +336,7 @@
   }
   testAutoBtn.addEventListener("click",function(){
     if(testTimer){ stopTest("测试自动跳已取消。"); log("测试自动跳取消。"); return; }
-    testEndsAt=Date.now()+10000;
+    testEndsAt=now()+10000;
     testAutoBtn.classList.add("on");
     testAutoBtn.setAttribute("aria-pressed","true");
     testStatusEl.className="status";
@@ -298,7 +344,7 @@
     log("测试自动跳开始，10 秒后跳。");
     beep(); requestWake();
     var upd=function(){
-      var left=Math.max(0,(testEndsAt-Date.now())/1000);
+      var left=Math.max(0,(testEndsAt-now())/1000);
       testAutoBtn.textContent="测试自动跳倒计时："+left.toFixed(1)+" 秒（再点取消）";
     };
     upd(); testTick=setInterval(upd,200);
