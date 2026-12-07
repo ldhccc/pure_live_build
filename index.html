@@ -299,8 +299,8 @@
     log("测试自动跳开始，10 秒后跳。");
     beep(); requestWake();
     var upd=function(){
-      var left=Math.max(0,Math.ceil((testEndsAt-Date.now())/1000));
-      testAutoBtn.textContent="测试自动跳倒计时："+left+" 秒（再点取消）";
+      var left=Math.max(0,(testEndsAt-Date.now())/1000);
+      testAutoBtn.textContent="测试自动跳倒计时："+left.toFixed(1)+" 秒（再点取消）";
     };
     upd(); testTick=setInterval(upd,200);
     testTimer=setTimeout(function(){
