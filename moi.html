@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>PLAVE 自动抢购 · Moi</title>
+<style>
+  :root{
+    --bg:#ffffff; --ink:#111111; --sub:#8a8a8e; --faint:#f5f5f4;
+    --line:#ececec; --red:#d92d20; --ok:#111111;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+  main{max-width:560px;margin:0 auto;padding:0 20px 36px}
+  /* 顶部商品图 */
+  .hero-img{width:200px;height:200px;object-fit:contain;display:block;margin:12px auto 0;
+    border-radius:12px;background:var(--faint)}
+  .eyebrow{margin:12px 0 0;font-size:12px;letter-spacing:.22em;color:var(--sub);
+    font-weight:700;text-transform:uppercase}
+  h1{font-size:20px;line-height:1.3;margin:5px 0 0;font-weight:800;letter-spacing:-.01em}
+  .meta{margin:6px 0 0;font-size:14px;color:var(--sub);line-height:1.55}
+  .meta b{color:var(--ink);font-weight:700}
+  hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  /* 倒计时 */
+  .count-label{font-size:13px;color:var(--sub);letter-spacing:.08em}
+  .count{font-size:clamp(34px,9.5vw,46px);font-weight:800;letter-spacing:-.02em;
+    font-variant-numeric:tabular-nums;line-height:1.1;margin:4px 0 0;white-space:nowrap}
+  .count .dec{color:var(--red)}
+  .count.live{color:var(--red)}
+  .count-sub{font-size:13px;color:var(--sub);margin-top:8px}
+  .clock{font-size:13px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums}
+  /* 步骤 */
+  h2{font-size:17px;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+  .hint{margin:0 0 12px;font-size:14px;color:var(--sub);line-height:1.6}
+  .hint b{color:var(--ink)}
+  section{margin-bottom:18px}
+  /* 按钮：胶囊 */
+  .btn{display:flex;align-items:center;justify-content:center;width:100%;
+    min-height:56px;border-radius:999px;border:0;background:var(--faint);
+    color:var(--ink);font-size:16px;font-weight:700;text-decoration:none;
+    cursor:pointer;padding:12px 20px;text-align:center;margin-top:10px;
+    font-family:inherit}
+  .btn:active{transform:scale(.98)}
+  .btn-dark{background:var(--ink);color:#fff}
+  .btn-go{background:var(--red);color:#fff;min-height:68px;font-size:20px;
+    border-radius:999px;box-shadow:0 8px 24px rgba(217,45,32,.28)}
+  .btn-go.ready{animation:pulse 1.1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 8px 24px rgba(217,45,32,.28)}
+    50%{box-shadow:0 8px 32px rgba(217,45,32,.5)}}
+  @media (prefers-reduced-motion:reduce){.btn-go.ready{animation:none}}
+  .btn.on{background:var(--ink);color:#fff}
+  .btn-row{display:flex;gap:10px}
+  .btn-row .btn{min-height:50px;font-size:14px}
+  .status{min-height:22px;font-size:14px;font-weight:700;color:var(--ink);
+    margin-top:10px;text-align:center;line-height:1.5}
+  .status.bad{color:var(--red)}
+  .note{font-size:13.5px;color:var(--sub);line-height:1.75;margin:0}
+  .log{background:var(--faint);color:#666;border-radius:14px;
+    padding:12px 14px;font-size:12.5px;line-height:1.8;
+    font-family:ui-monospace,Menlo,Consolas,monospace;min-height:56px;
+    white-space:pre-wrap;word-break:break-all}
+  .foot{color:var(--sub);font-size:12.5px;line-height:1.7;margin:26px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <img class="hero-img" src="https://cdn-contents.weverseshop.io/public/shop/091b181a7e87f42abb995d6f81b9f6a3.png" alt="PLAVE 2027 SEASON'S GREETINGS 毛绒公仔" onerror="this.style.display='none'" />
+  <p class="eyebrow">PLAVE · Weverse Shop</p>
+  <h1>2027 SEASON'S GREETINGS<br>MMMM LOVE ME 毛绒公仔</h1>
+  <p class="meta">Moi（Noah）黄色款 <b>1 个</b>，约 <b>$17.88</b>，运费税费以结算页为准。</p>
+
+  <hr />
+
+  <section aria-label="开售倒计时">
+    <div class="count-label" id="countLabel">距离开售还有</div>
+    <div class="count" id="count">--:--:--</div>
+    <div class="count-sub">12 月 9 日 13:00 开售</div>
+    <div class="clock" id="clock">北京时间 --:--:--</div>
+  </section>
+
+  <hr />
+
+  <section aria-label="登录">
+    <h2>登录 Weverse</h2>
+    <p class="hint">点下面按钮，用谷歌号登录。登完<b>按手机返回键</b>回来。</p>
+    <a class="btn btn-dark" id="loginBtn" href="https://account.weverse.io/">打开 Weverse 登录</a>
+    <div class="status" id="loginStatus" role="status"></div>
+  </section>
+
+  <section aria-label="测试">
+    <h2>先测一下路通不通</h2>
+    <p class="hint">用 5 美元测试商品 <b>STAR TRACE PHOTOCARD PACK</b> 测，能看到结算页就说明通了。<b>测试不要付款</b>，看清就返回。</p>
+    <a class="btn" id="testGoBtn"
+       href="https://shop.weverse.io/en/order/checkout?saleItems=%5B%7B%22quantity%22%3A1%2C%22saleStockId%22%3A144599%7D%5D&amp;shopAndCurrency=USD">测试抢购（跳 5 美元测试结算页）</a>
+    <button class="btn" id="testAutoBtn" type="button" aria-pressed="false">测试自动跳（点一下，10 秒后自己跳）</button>
+    <div class="status" id="testStatus" role="status"></div>
+    <p class="hint" style="margin-top:14px">测完回来点一个：</p>
+    <div class="btn-row">
+      <button class="btn" id="testOkBtn" type="button">能进结算页 ✓</button>
+      <button class="btn" id="testBadBtn" type="button">它让我登录</button>
+    </div>
+    <div class="status" id="testVerdict" role="status"></div>
+  </section>
+
+  <section aria-label="正式抢购">
+    <h2>正式抢购 · 12 月 9 日 13:00</h2>
+    <p class="hint">提前打开开关，页面开着别关、手机别锁屏，<b>13:00 一到自己跳到结算页</b>，1 个 Moi 在里面，只差点付款。</p>
+    <button class="btn" id="autoBtn" type="button" aria-pressed="false">到点自动跳：关（点这里打开）</button>
+    <a class="btn btn-go" id="goBtn"
+       href="https://shop.weverse.io/en/order/checkout?saleItems=%5B%7B%22quantity%22%3A1%2C%22saleStockId%22%3A155498%7D%5D&amp;shopAndCurrency=USD">一键直达结算（1 个 Moi）</a>
+    <div class="status" id="status" role="status"></div>
+    <div class="btn-row">
+      <a class="btn" href="https://shop.weverse.io/en/shop/USD/artists/167/sales/76091">商品页</a>
+      <a class="btn" href="https://shop.weverse.io/en/cart">购物车（查地址）</a>
+    </div>
+  </section>
+
+  <p class="note">开售前先点「购物车」把收货地址填好。自动跳只在页面开着时有效：12 月 9 日 12:55 打开本页，打开开关，手机别锁屏、别切走。万一没自己跳，立刻点红色大按钮，一样进结算。</p>
+
+  <hr />
+
+  <section aria-label="运行记录">
+    <h2>运行记录</h2>
+    <div class="log" id="log"></div>
+  </section>
+
+  <p class="foot">登录和付款都在 Weverse 官方页面完成，这个页面不碰你的密码和卡。结算页打开后核对：Moi（Noah）1 个，再点付款。</p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var SALE_AT = new Date("2026-12-09T13:00:00+08:00").getTime();
+  var CHECKOUT = document.getElementById("goBtn").getAttribute("href");
+  var TEST_CHECKOUT = document.getElementById("testGoBtn").getAttribute("href");
+  var countEl=document.getElementById("count"), labelEl=document.getElementById("countLabel");
+  var clockEl=document.getElementById("clock");
+  var goBtn=document.getElementById("goBtn"), autoBtn=document.getElementById("autoBtn");
+  var statusEl=document.getElementById("status"), logEl=document.getElementById("log");
+  var autoOn=false, autoFired=false, wakeLock=null, audioCtx=null, warmed=false;
+
+  // 时间校准：用本站服务器时间（GitHub Pages 的 Date 头）校准本机时钟。
+  // 只在偏差超过 1 秒时才采用；失败就用本机时间，不阻塞页面。
+  var timeOffset=0;
+  function now(){ return Date.now()+timeOffset; }
+  var bjFmt=null;
+  try{ bjFmt=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}); }catch(e){}
+  (function calibrate(){
+    try{
+      var t0=Date.now();
+      fetch(location.href,{method:"HEAD",cache:"no-store"}).then(function(r){
+        var ds=r.headers.get("Date");
+        if(!ds) return;
+        var server=new Date(ds).getTime();
+        if(isNaN(server)) return;
+        var rtt=Date.now()-t0;
+        var off=server-(t0+rtt/2);
+        if(Math.abs(off)>=1000){
+          timeOffset=off;
+          log("时间已校准：本机时钟偏差 "+Math.round(off/1000)+" 秒，已修正。");
+        }else{
+          log("时间已核对：本机时钟准确。");
+        }
+      }).catch(function(){});
+    }catch(e){}
+  })();
+
+  function pad(n){return (n<10?"0":"")+n;}
+  function pad3(n){return ("00"+n).slice(-3);}
+  function nowStr(){
+    var d=new Date(now());
+    var t=bjFmt? bjFmt.format(d) : pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+    return t+"."+pad3(d.getMilliseconds());
+  }
+  function log(msg){
+    var line=nowStr()+"  "+msg;
+    logEl.textContent = logEl.textContent ? logEl.textContent+"\n"+line : line;
+  }
+  log("页面已打开，倒计时运行中。");
+  log("先做第 1 步登录，再做第 2 步测试。");
+
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+      o.frequency.value=880; g.gain.value=0.15;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+0.35);
+    }catch(e){}
+  }
+  function requestWake(){
+    if(navigator.wakeLock && navigator.wakeLock.request){
+      navigator.wakeLock.request("screen").then(function(l){
+        if(autoOn){ wakeLock=l; }
+        else{ l.release().catch(function(){}); }
+      }).catch(function(){});
+    }
+  }
+  // 预热：提前和 Weverse 建连接，13:00 跳的时候不用现握手
+  function warmup(){
+    if(warmed) return;
+    warmed=true;
+    try{
+      var img=new Image();
+      img.src="https://shop.weverse.io/favicon.ico?_="+Date.now();
+      log("已预热 Weverse 连接。");
+    }catch(e){}
+  }
+  // 跳转：本站是顶层页面，直接整页跳（登录状态跟着走，不会被弹窗拦截）
+  function jump(url, onFail){
+    try{
+      window.location.href=url;
+      return true;
+    }catch(e){
+      if(onFail) onFail();
+      return false;
+    }
+  }
+
+  function render(){
+    var tnow=now();
+    var d=new Date(tnow);
+    clockEl.textContent="北京时间 "+(bjFmt? bjFmt.format(d) : pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds()));
+    var diff=SALE_AT-tnow;
+    if(diff<=0){
+      labelEl.textContent="已经开售";
+      countEl.textContent="开抢！";
+      countEl.classList.add("live");
+      goBtn.classList.add("ready");
+      if(autoOn && !autoFired){ autoFired=true; fireAuto(); }
+      return;
+    }
+    // 开售前 5 分钟开始预热
+    if(diff<300000) warmup();
+    var t=Math.floor(diff/1000), days=Math.floor(t/86400);
+    var h=Math.floor((t%86400)/3600), m=Math.floor((t%3600)/60), s=t%60;
+    var base=pad(h)+":"+pad(m)+":"+pad(s);
+    if(days>0) base=days+" 天 "+base;
+    countEl.innerHTML=base+"<span class=\"dec\">."+Math.floor((diff%1000)/100)+"</span>";
+  }
+
+  function fireAuto(){
+    disarmAuto();
+    log("到点了（13:00:00.000），正在打开结算页…");
+    statusEl.className="status";
+    statusEl.textContent="到点了，正在打开结算页…没打开就点红色大按钮。";
+    goBtn.classList.add("ready");
+    beep();
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    jump(CHECKOUT,function(){
+      log("自动跳失败，等手动点红色大按钮。");
+      statusEl.className="status bad";
+      statusEl.textContent="自动跳没跳过去，马上点红色大按钮进结算！";
+    });
+    // 看门狗：3 秒后页面还在（没跳走），说明自动跳被拦住了，提醒手动点
+    setTimeout(function(){
+      if(!document.hidden){
+        log("自动跳 3 秒后页面还在，提醒手动点红色大按钮。");
+        statusEl.className="status bad";
+        statusEl.textContent="自动跳没跳过去，马上点红色大按钮进结算！";
+        goBtn.classList.add("ready");
+      }
+    }, 3000);
+  }
+
+  // 精确调度：算到 13:00:00.000 的毫秒数，setTimeout 一次到位，再加 50ms 轮询兜底
+  var armedTimer=null, armedPoll=null;
+  function armAuto(){
+    disarmAuto();
+    var delay=SALE_AT-now();
+    if(delay<=0){ if(!autoFired){ autoFired=true; fireAuto(); } return; }
+    log("已校准：距离 13:00:00.000 还有 "+delay+" 毫秒，到点整秒触发。");
+    // setTimeout 单次最大约 24.8 天，超了会立即触发；分片等待，每 1 小时重新校准
+    var wait=Math.min(delay, 3600000);
+    armedTimer=setTimeout(function(){
+      if(!autoOn || autoFired) return;
+      if(now() < SALE_AT){ armAuto(); return; }
+      autoFired=true; fireAuto();
+    }, wait);
+    armedPoll=setInterval(function(){
+      if(autoOn && !autoFired && now()>=SALE_AT){ autoFired=true; fireAuto(); }
+    }, 50);
+  }
+  function disarmAuto(){
+    if(armedTimer){ clearTimeout(armedTimer); armedTimer=null; }
+    if(armedPoll){ clearInterval(armedPoll); armedPoll=null; }
+  }
+
+  autoBtn.addEventListener("click",function(){
+    autoOn=!autoOn;
+    autoBtn.setAttribute("aria-pressed",autoOn?"true":"false");
+    autoBtn.classList.toggle("on",autoOn);
+    if(autoOn){
+      autoBtn.textContent="到点自动跳：开（13:00 自己跳结算）";
+      statusEl.className="status";
+      statusEl.textContent="已打开。页面别关、手机别锁屏，等 13:00。";
+      log("自动跳已打开，盯着 13:00。");
+      beep(); requestWake(); warmup();
+      armAuto();
+    }else{
+      autoBtn.textContent="到点自动跳：关（点这里打开）";
+      statusEl.textContent="";
+      log("自动跳已关闭。");
+      disarmAuto();
+      if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
+    }
+  });
+
+  document.getElementById("loginBtn").addEventListener("click",function(){
+    document.getElementById("loginStatus").textContent="正在打开登录页…登完按返回键回来做第 2 步测试。";
+    log("打开 Weverse 登录页。");
+  });
+  document.getElementById("testGoBtn").addEventListener("click",function(){
+    document.getElementById("testStatus").textContent="正在打开测试结算页…记住不要付款，看清就返回。";
+    log("测试抢购：打开 5 美元测试结算页。");
+  });
+  goBtn.addEventListener("click",function(){ log("手动打开正式结算页（1 个 Moi）。"); });
+
+  // 测试自动跳：10 秒
+  var testAutoBtn=document.getElementById("testAutoBtn");
+  var testStatusEl=document.getElementById("testStatus");
+  var testTimer=null,testTick=null,testEndsAt=0;
+  var TEST_LABEL="测试自动跳（点一下，10 秒后自己跳）";
+  function stopTest(msg){
+    if(testTimer){clearTimeout(testTimer);testTimer=null;}
+    if(testTick){clearInterval(testTick);testTick=null;}
+    testAutoBtn.classList.remove("on");
+    testAutoBtn.setAttribute("aria-pressed","false");
+    testAutoBtn.textContent=TEST_LABEL;
+    if(msg) testStatusEl.textContent=msg;
+  }
+  testAutoBtn.addEventListener("click",function(){
+    if(testTimer){ stopTest("测试自动跳已取消。"); log("测试自动跳取消。"); return; }
+    testEndsAt=now()+10000;
+    testAutoBtn.classList.add("on");
+    testAutoBtn.setAttribute("aria-pressed","true");
+    testStatusEl.className="status";
+    testStatusEl.textContent="已开始计时，10 秒后自己打开测试结算页。页面别关；再点一次可取消。";
+    log("测试自动跳开始，10 秒后跳。");
+    beep(); requestWake();
+    var upd=function(){
+      var left=Math.max(0,(testEndsAt-now())/1000);
+      testAutoBtn.textContent="测试自动跳倒计时："+left.toFixed(1)+" 秒（再点取消）";
+    };
+    upd(); testTick=setInterval(upd,200);
+    testTimer=setTimeout(function(){
+      stopTest("");
+      testStatusEl.textContent="10 秒到了，正在打开测试结算页…记住不要付款。";
+      log("测试自动跳到时，打开测试结算页。");
+      beep();
+      if(navigator.vibrate) navigator.vibrate([200,100,200]);
+      jump(TEST_CHECKOUT,function(){
+        testStatusEl.className="status bad";
+        testStatusEl.textContent="自动跳没跳过去——正式抢购时就手动点红色大按钮。现在先点上面的「测试抢购」。";
+        log("测试自动跳失败。");
+      });
+    },10000);
+  });
+
+  var verdict=document.getElementById("testVerdict");
+  document.getElementById("testOkBtn").addEventListener("click",function(){
+    verdict.className="status";
+    verdict.textContent="✓ 测试通过，这条路通。12 月 9 日 12:55 打开本页，开自动跳开关等 13:00 就行。";
+    log("测试结果：能进结算页，路通了。");
+  });
+  document.getElementById("testBadBtn").addEventListener("click",function(){
+    verdict.className="status bad";
+    verdict.textContent="说明打开结算页的这个浏览器还没登录。就在它让你登录的那个页面里登一次，登完返回本页，再点「测试抢购」测一遍。";
+    log("测试结果：被要求登录，需在该浏览器里先登录。");
+  });
+
+  document.addEventListener("visibilitychange",function(){
+    if(autoOn && document.visibilityState==="visible") requestWake();
+    render();
+  });
+
+  render();
+  setInterval(render,100);
+})();
+</script>
+</body>
+</html>
