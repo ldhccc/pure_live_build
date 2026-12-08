@@ -64,9 +64,51 @@
     font-family:ui-monospace,Menlo,Consolas,monospace;min-height:56px;
     white-space:pre-wrap;word-break:break-all}
   .foot{color:var(--sub);font-size:12.5px;line-height:1.7;margin:26px 0 0}
+  /* 密钥门 */
+  .gate{position:fixed;inset:0;background:#fff;z-index:99;display:flex;
+    align-items:center;justify-content:center;padding:24px}
+  .gate-box{width:100%;max-width:340px;text-align:center}
+  .gate-box h2{font-size:20px;margin:0 0 8px}
+  .gate-box p{font-size:14px;color:var(--sub);line-height:1.6;margin:0 0 16px}
+  .gate-input{width:100%;min-height:52px;border:1px solid var(--line);
+    border-radius:999px;padding:12px 20px;font-size:18px;text-align:center;
+    font-family:inherit;letter-spacing:.15em;outline:none}
+  .gate-input:focus{border-color:var(--ink)}
+  .gate-err{min-height:20px;font-size:13.5px;color:var(--red);margin-top:10px}
 </style>
 </head>
 <body>
+<div class="gate" id="gate">
+  <div class="gate-box">
+    <h2>请输入密钥</h2>
+    <p>这个页面是专属抢购页，输入密钥才能使用。</p>
+    <input class="gate-input" id="gateInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="6 位密钥" maxlength="6" />
+    <button class="btn btn-dark" id="gateBtn" type="button" style="margin-top:12px">进入页面</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var KEY="zgol6s";
+  var gate=document.getElementById("gate");
+  var input=document.getElementById("gateInput");
+  var err=document.getElementById("gateErr");
+  try{ if(sessionStorage.getItem("moi-unlocked")==="1"){ gate.style.display="none"; return; } }catch(e){}
+  function unlock(){
+    var v=(input.value||"").trim().toLowerCase();
+    if(v===KEY){
+      try{ sessionStorage.setItem("moi-unlocked","1"); }catch(e){}
+      gate.style.display="none";
+    }else{
+      err.textContent="密钥不对，再试一次。";
+      input.value=""; input.focus();
+    }
+  }
+  document.getElementById("gateBtn").addEventListener("click",unlock);
+  input.addEventListener("keydown",function(e){ if(e.key==="Enter") unlock(); });
+  input.focus();
+})();
+</script>
 <main>
   <img class="hero-img" src="https://cdn-contents.weverseshop.io/public/shop/091b181a7e87f42abb995d6f81b9f6a3.png" alt="PLAVE 2027 SEASON'S GREETINGS 毛绒公仔" onerror="this.style.display='none'" />
   <p class="eyebrow">PLAVE · Weverse Shop</p>
