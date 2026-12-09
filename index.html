@@ -71,14 +71,14 @@
   <img class="hero-img" src="https://cdn-contents.weverseshop.io/public/shop/091b181a7e87f42abb995d6f81b9f6a3.png" alt="PLAVE 2027 SEASON'S GREETINGS 毛绒公仔" onerror="this.style.display='none'" />
   <p class="eyebrow">PLAVE · Weverse Shop</p>
   <h1>2027 SEASON'S GREETINGS<br>MMMM LOVE ME 毛绒公仔</h1>
-  <p class="meta">5 个款式各 2 个，共 <b>10 个</b>，约 <b>$178.80</b>，运费税费以结算页为准。</p>
+  <p class="meta">4 个款式各 2 个，共 <b>8 个</b>，约 <b>$157.36</b>（两单各约 $78.68）。meymu 已卖完。Weverse 单笔限重 20 公斤，8 个一起超重，必须分两单买。</p>
 
   <hr />
 
   <section aria-label="开售倒计时">
     <div class="count-label" id="countLabel">距离开售还有</div>
     <div class="count" id="count">--:--:--</div>
-    <div class="count-sub">12 月 9 日 13:00 开售</div>
+    <div class="count-sub">已开售 · 分两单买，先付第一单再付第二单</div>
     <div class="clock" id="clock">北京时间 --:--:--</div>
   </section>
 
@@ -107,11 +107,12 @@
   </section>
 
   <section aria-label="正式抢购">
-    <h2>正式抢购 · 12 月 9 日 13:00</h2>
-    <p class="hint">提前打开开关，页面开着别关、手机别锁屏，<b>13:00 一到自己跳到结算页</b>，10 个全在里面，只差点付款。</p>
-    <button class="btn" id="autoBtn" type="button" aria-pressed="false">到点自动跳：关（点这里打开）</button>
-    <a class="btn btn-go" id="goBtn"
-       href="https://shop.weverse.io/en/order/checkout?saleItems=%5B%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155497%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155498%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155499%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155500%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155501%7D%5D&amp;shopAndCurrency=USD">一键直达结算（10 个）</a>
+    <h2>正式抢购 · 已开售</h2>
+    <p class="hint">Weverse 单笔限重 <b>20 公斤</b>，8 个大毛绒一起超重，<b>必须分两单买</b>。先付第一单，再付第二单，两单运费分开算。</p>
+    <a class="btn btn-go" id="goBtnA"
+       href="https://shop.weverse.io/en/order/checkout?saleItems=%5B%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155498%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155499%7D%5D&amp;shopAndCurrency=USD">第一单：moi、miimu 各 2 个（4 个）</a>
+    <a class="btn btn-go" id="goBtnB"
+       href="https://shop.weverse.io/en/order/checkout?saleItems=%5B%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155500%7D%2C%7B%22quantity%22%3A2%2C%22saleStockId%22%3A155501%7D%5D&amp;shopAndCurrency=USD">第二单：muhmo、meowmi 各 2 个（4 个）</a>
     <div class="status" id="status" role="status"></div>
     <div class="btn-row">
       <a class="btn" href="https://shop.weverse.io/en/shop/USD/artists/167/sales/76091">商品页</a>
@@ -119,7 +120,7 @@
     </div>
   </section>
 
-  <p class="note">开售前先点「购物车」把收货地址填好。自动跳只在页面开着时有效：12 月 9 日 12:55 打开本页，打开开关，手机别锁屏、别切走。万一没自己跳，立刻点红色大按钮，一样进结算。</p>
+  <p class="note">先点「购物车」把收货地址填好。第一单付完再点第二单。meymu 已卖完，现在最多就这 8 个。</p>
 
   <hr />
 
@@ -128,18 +129,18 @@
     <div class="log" id="log"></div>
   </section>
 
-  <p class="foot">登录和付款都在 Weverse 官方页面完成，这个页面不碰你的密码和卡。结算页打开后核对：5 个款式各 2 个，再点付款。</p>
+  <p class="foot">登录和付款都在 Weverse 官方页面完成，这个页面不碰你的密码和卡。结算页打开后核对：第一单 moi、miimu 各 2 个；第二单 muhmo、meowmi 各 2 个。再点付款。</p>
 </main>
 
 <script>
 (function(){
   "use strict";
   var SALE_AT = new Date("2026-12-09T13:00:00+08:00").getTime();
-  var CHECKOUT = document.getElementById("goBtn").getAttribute("href");
+  var CHECKOUT = document.getElementById("goBtnA").getAttribute("href");
   var TEST_CHECKOUT = document.getElementById("testGoBtn").getAttribute("href");
   var countEl=document.getElementById("count"), labelEl=document.getElementById("countLabel");
   var clockEl=document.getElementById("clock");
-  var goBtn=document.getElementById("goBtn"), autoBtn=document.getElementById("autoBtn");
+  var goBtn=document.getElementById("goBtnA"), goBtnB=document.getElementById("goBtnB");
   var statusEl=document.getElementById("status"), logEl=document.getElementById("log");
   var autoOn=false, autoFired=false, wakeLock=null, audioCtx=null, warmed=false;
 
@@ -232,6 +233,7 @@
       countEl.textContent="开抢！";
       countEl.classList.add("live");
       goBtn.classList.add("ready");
+      goBtnB.classList.add("ready");
       if(autoOn && !autoFired){ autoFired=true; fireAuto(); }
       return;
     }
@@ -291,26 +293,6 @@
     if(armedPoll){ clearInterval(armedPoll); armedPoll=null; }
   }
 
-  autoBtn.addEventListener("click",function(){
-    autoOn=!autoOn;
-    autoBtn.setAttribute("aria-pressed",autoOn?"true":"false");
-    autoBtn.classList.toggle("on",autoOn);
-    if(autoOn){
-      autoBtn.textContent="到点自动跳：开（13:00 自己跳结算）";
-      statusEl.className="status";
-      statusEl.textContent="已打开。页面别关、手机别锁屏，等 13:00。";
-      log("自动跳已打开，盯着 13:00。");
-      beep(); requestWake(); warmup();
-      armAuto();
-    }else{
-      autoBtn.textContent="到点自动跳：关（点这里打开）";
-      statusEl.textContent="";
-      log("自动跳已关闭。");
-      disarmAuto();
-      if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; }
-    }
-  });
-
   document.getElementById("loginBtn").addEventListener("click",function(){
     document.getElementById("loginStatus").textContent="正在打开登录页…登完按返回键回来做第 2 步测试。";
     log("打开 Weverse 登录页。");
@@ -319,7 +301,8 @@
     document.getElementById("testStatus").textContent="正在打开测试结算页…记住不要付款，看清就返回。";
     log("测试抢购：打开 5 美元测试结算页。");
   });
-  goBtn.addEventListener("click",function(){ log("手动打开正式结算页（10 个）。"); });
+  goBtn.addEventListener("click",function(){ log("手动打开第一单结算页（moi、miimu 各 2 个）。"); });
+  goBtnB.addEventListener("click",function(){ log("手动打开第二单结算页（muhmo、meowmi 各 2 个）。"); });
 
   // 测试自动跳：10 秒
   var testAutoBtn=document.getElementById("testAutoBtn");
@@ -365,7 +348,7 @@
   var verdict=document.getElementById("testVerdict");
   document.getElementById("testOkBtn").addEventListener("click",function(){
     verdict.className="status";
-    verdict.textContent="✓ 测试通过，这条路通。12 月 9 日 12:55 打开本页，开自动跳开关等 13:00 就行。";
+    verdict.textContent="✓ 测试通过，这条路通。已经开售了，直接点下面两单买。";
     log("测试结果：能进结算页，路通了。");
   });
   document.getElementById("testBadBtn").addEventListener("click",function(){
